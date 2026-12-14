@@ -1667,6 +1667,28 @@ deck.pts=[{x:653.54,y:401.94}];deck.props.note='February drone proportions, fini
 if(!state.objects.some(o=>/duck/i.test(o.name||'')))state.objects.push({id:'duck-goat-est',type:'poly',closed:true,layerId:'fence',name:'Duck + goat pen · estimated',pts:[{x:705,y:684},{x:747,y:757},{x:721,y:790},{x:628,y:762}],props:{heightFt:4,wireMesh:true,color:'#493728',note:'February enclosure shape and December camera identification. Verify corners on site.'}})
 state.meta.febDrone1=true;saveNow()
 }
+// Only replace the stock outlines. Preserve user-moved corners and custom fences.
+if(!state.meta.dronePens2){
+ const stock={
+  'photo-pen-fence':[[708,652],[764,656],[778,600],[717,588],[708,625]],
+  'video-goat-pen':[[738,748],[713,686],[680,700],[705,762],[727,753]],
+  'duck-goat-est':[[705,684],[747,757],[721,790],[628,762]]
+ };
+ const objects=Object.keys(stock).map(id=>state.objects.find(o=>o.id===id));
+ if(objects.every(o=>o&&JSON.stringify(o.pts.map(p=>[p.x,p.y]))===JSON.stringify(stock[o.id]))){
+   const [pig,duplicate,duck]=objects;
+   state.objects.splice(state.objects.indexOf(duplicate),1);
+   function pen(o,coords,gateEdge){
+     o.closed=true;
+     o.pts=coords.map(([x,y])=>({x,y}));
+     Object.assign(o.props,{wireMesh:true,color:'#423329',gateEdge,
+       note:'February drone views 1–3. Corners, gate bays and heights estimated.'});
+   }
+   pen(pig,[[637,635],[713,674],[705,694],[653,764],[614,741]],1);
+   pen(duck,[[653,764],[705,694],[716,726],[739,748],[704,793]],3);
+ }
+ state.meta.dronePens2=true;saveNow();
+}
 if(!state.meta.ownerStorage1){
  const storage=state.objects.find(o=>o.id==='north-shelter')
  if(storage){storage.name='Supply Storage';storage.props.note='Equipment, tools and lawn mower. Former horse stable and goat pen. Adjacent to storage container. Footprint and roof estimated.'}
@@ -5741,16 +5763,62 @@ localBox(0,9.8,0,3.6,1,2.65,'#d2d0c5');localBox(len/2+1,1.5,0,3,.3,.3,'#8e938c')
     return;
   }
 }
+// Each shared edge is rendered once, even when both adjoining pens are closed.
+const fenceEdges=new Set(), fencePosts=new Set();
 function photoFence(o){
-  const clean=o.pts.filter((p,i,a)=>!i||dist(p,a[i-1])>.01);if(clean.length~LT~2)return;
-  const points=o.closed?[...clean,clean[0]]:clean,h=Math.max(.5,Number(o.props?.heightFt)||4),color=o.props?.color||'#b99a63';
-  for(let i=0;i~LT~points.length-1;i++){const a=points[i],b=points[i+1],n=Math.max(1,Math.ceil(dist(a,b)/9));for(let j=0;j~LT~n;j++){const p={x:a.x+(b.x-a.x)*j/n,y:a.y+(b.y-a.y)*j/n},q={x:a.x+(b.x-a.x)*(j+1)/n,y:a.y+(b.y-a.y)*(j+1)/n};queueInstance('post',color,new THREE.Vector3(p.x,ground(p.x,p.y)+h/2,p.y),new THREE.Vector3(.4,h,.4),0,o.id);for(const rise of [h*.48,h*.9])beam(new THREE.Vector3(p.x,ground(p.x,p.y)+rise,p.y),new THREE.Vector3(q.x,ground(q.x,q.y)+rise,q.y),.09,color);}}
-  if(!o.closed){const p=points.at(-1);queueInstance('post',color,new THREE.Vector3(p.x,ground(p.x,p.y)+h/2,p.y),new THREE.Vector3(.4,h,.4),0,o.id);}
-  if(o.props?.wireMesh!==false){const verts=[];
-    for(let i=0;i~LT~points.length-1;i++){const a=points[i],b=points[i+1],len=dist(a,b),n=Math.max(1,Math.ceil(len/.75));for(let j=0;j~LT~=n;j++){const x=a.x+(b.x-a.x)*j/n,z=a.y+(b.y-a.y)*j/n,y=ground(x,z);verts.push(x,y+.15,z,x,y+h-.15,z);}for(let rise=.25;rise~LT~h;rise+=.5)for(let j=0;j~LT~n;j++){const t=j/n,u=(j+1)/n,x=a.x+(b.x-a.x)*t,z=a.y+(b.y-a.y)*t,xx=a.x+(b.x-a.x)*u,zz=a.y+(b.y-a.y)*u;verts.push(x,ground(x,z)+rise,z,xx,ground(xx,zz)+rise,zz);}}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));world.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:'#849080',transparent:true,opacity:.45})));
-  }
+ const p=o.pts, h=Math.max(.5,Number(o.props?.heightFt)||4);
+ const timber=o.props?.color||'#473529', verts=[];
+ const pointKey=a=>a.x.toFixed(3)+','+a.y.toFixed(3);
+ function post(a,heavy,angle){
+   const key=pointKey(a);
+   if(fencePosts.has(key))return;
+   fencePosts.add(key);
+   const width=heavy ? .52 : .34, height=h+(heavy ? .45 : .15);
+   queueInstance('post',timber,new THREE.Vector3(a.x,ground(a.x,a.y)+height/2,a.y),
+     new THREE.Vector3(width,height,width),angle,o.id);
+ }
+ for(let i=0;i~LT~p.length-(o.closed?0:1);i++){
+   const a=p[i],b=p[(i+1)%p.length],length=dist(a,b);
+   const key=[pointKey(a),pointKey(b)].sort().join('/');
+   if(length~LT~.05||fenceEdges.has(key))continue;
+   fenceEdges.add(key);
+   const angle=-Math.atan2(b.y-a.y,b.x-a.x);
+   const n=Math.max(1,Math.round(length/8.5));
+   const gate=o.props?.gateEdge===i?Math.floor(n*.55):-1;
+   const at=t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+   for(let j=0;j~LT~=n;j++)post(at(j/n),j===0||j===n||j===gate||(gate>=0&&j===gate+1),angle);
+   for(let j=0;j~LT~n;j++){
+     const l=at(j/n),r=at((j+1)/n);
+     const start=new THREE.Vector3(l.x,ground(l.x,l.y),l.y);
+     const end=new THREE.Vector3(r.x,ground(r.x,r.y),r.y);
+     function v(t,y){const q=start.clone().lerp(end,t);q.y+=y;return q}
+     if(j===gate){
+       const metal='#585e59';
+       for(let k=0;k~LT~6;k++)beam(v(.04,h*(.08+.16*k)),v(.96,h*(.08+.16*k)),.053,metal);
+       for(const t of [.04,.5,.96])beam(v(t,h*.08),v(t,h*.88),.055,metal);
+       continue;
+     }
+     // Broad timber top board, with the narrow side facing up.
+     const d=end.clone().sub(start), mid=v(.5,h*.83);
+     const board=mesh(new THREE.BoxGeometry(d.length(),.43,.14),mat(timber));
+     board.position.copy(mid);
+     board.rotation.set(0,angle,Math.atan2(d.y,length/n),'YXZ');
+     if(o.props?.wireMesh===false)continue;
+     const wire=(a,b)=>verts.push(a.x,a.y,a.z,b.x,b.y,b.z);
+     const count=Math.ceil(length/n/.5);
+     for(let k=1;k~LT~count;k++)wire(v(k/count,.08),v(k/count,h*.88));
+     for(let y=.12;y~LT~h*.89;y+=y~LT~1.5 ? .25 : .45)wire(v(0,y),v(1,y));
+   }
+ }
+ if(verts.length){
+   const geo=new THREE.BufferGeometry();
+   geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+   world.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({
+     color:'#45453d',transparent:true,opacity:.24,depthWrite:false
+   })));
+ }
 }
+
 function wall(a,b,base,h,color,gap=false){
   const dx=b.x-a.x,dz=b.y-a.y,len=Math.hypot(dx,dz);if(len~LT~.1)return;
   const angle=-Math.atan2(dz,dx);
@@ -5849,6 +5917,7 @@ function boundaryWalls(){
 }
 function rebuild(){
   migrateModelFields(state);
+  fenceEdges.clear();fencePosts.clear();
   disposeWorld();instanceBatches=new Map();world=new THREE.Group();scene.add(world);roofs=new THREE.Group();world.add(roofs);
   const geo=new THREE.PlaneGeometry(W,H,T.cols-1,T.rows-1);geo.rotateX(-Math.PI/2);geo.translate(W/2,0,H/2);
   const pos=geo.attributes.position;for(let i=0;i~LT~pos.count;i++)pos.setY(i,ground(pos.getX(i),pos.getZ(i)));geo.computeVertexNormals();
@@ -6126,12 +6195,22 @@ for(let [j,a] of Object.entries(parent.cameraData())){
 }
 const wrap=$('sceneWrap')
 wrap.insertAdjacentHTML('beforeend',`~LT~div id="intro">Farm overview~LT~span>10.63 mapped acres · Keystone Heights~LT~/span>~LT~/div>~LT~div id="jump3">~LT~button id="pinsToggle">Cameras~LT~/button>~LT~button id="showTools">Tools~LT~/button>~LT~button id="sunBtn">Sun & site~LT~/button>~LT~/div>
-~LT~div id="bar3">~LT~button id="home3">Overview~LT~/button>~LT~button id="walk3">Walk outside~LT~/button>~LT~button id="inside3">Go inside~LT~/button>~LT~button id="plan3">2D plan~LT~/button>~LT~button id="design3">+ Build~LT~/button>~LT~button id="refs3">Photos & video~LT~/button>~LT~/div>`)
+~LT~div id="bar3">~LT~button id="home3">Overview~LT~/button>~LT~button id="pens3">Pen views~LT~/button>~LT~button id="walk3">Walk outside~LT~/button>~LT~button id="inside3">Go inside~LT~/button>~LT~button id="plan3">2D plan~LT~/button>~LT~button id="design3">+ Build~LT~/button>~LT~button id="refs3">Photos & video~LT~/button>~LT~/div>`)
 $('jump3').prepend($('buildingJump'))
 let cameraPins=false,hot=[]
 function toggleDrawer(c){const x=wrap.classList.contains(c);wrap.classList.remove('tools','info');if(!x)wrap.classList.add(c)}
 $('showTools').onclick=()=>toggleDrawer('tools');$('sunBtn').onclick=()=>toggleDrawer('info')
 $('home3').onclick=()=>{cameraPins=false;setMode('orbit')}
+let penIndex=0;
+$('pens3').onclick=()=>{
+ cameraPins=false;
+ if(mode!=='orbit')setMode('orbit');
+ const [x,z,heading,tilt,distance]=[[686,731,1.01,.31,132],[695,734,-2.13,.34,120],[676,706,-2.49,.89,175]][penIndex];
+ penIndex=(penIndex+1)%3;
+ target.set(x,ground(x,z)+2,z);yaw=heading;pitch=tilt;radius=distance;orbitPose();
+ $('sceneHint').textContent='February drone angle '+(penIndex||3)+' of 3 · Tap Pen views to cycle · Estimated layout';
+ refreshPins();invalidate();
+};
 $('walk3').onclick=()=>setMode('walk')
 $('inside3').onclick=()=>setMode('inside')
 $('plan3').onclick=()=>setMode('plan')
