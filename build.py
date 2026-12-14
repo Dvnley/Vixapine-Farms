@@ -15,4 +15,5 @@ def include(match):
 def render(path):
     return re.sub(r'@@(src/[^@]+|assets/[^@]+)@@', include, path.read_text())
 
-(root / 'index.html').write_text(render(root / 'src/shell.html'))
+if __name__ == "__main__":
+    (root / 'index.html').write_text(render(root / 'src/shell.html'))
