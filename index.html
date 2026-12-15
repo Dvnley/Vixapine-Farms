@@ -6145,6 +6145,8 @@ function makeSpots(){
  for(let [id,title] of [['home','Main house'],['red-roof','Scotty D Bar and Grill'],['cabin-one','Crystal’s Cabin'],['north-shelter','Supply storage'],['small-shed','Chicken coop'],['photo-camper','Avion & deck'],['duck-goat-est','Duck + goat pen'],['photo-pen-fence','Emu & pig pen']]){
  let o=state.objects.find(v=>v.id===id);if(!o)continue;let {x,z}=center(o)
  add(title,x,z,()=>{if(o.layerId==='buildings')$('buildingJump').value=id;target.set(x,ground(x,z)+4,z);radius=id==='photo-camper'?88:158;pitch=.49;yaw=.85;orbitPose()})}
+ // Concept pin from Chris's Tract 1 packet (Dec 2026): candidate pad traced from the Keystone Surveying K0626 overview. Approximate, not a surveyed footprint.
+ add('Tract 1 home · concept',229,588,()=>{target.set(229,ground(229,588)+4,588);radius=320;pitch=.85;yaw=.85;orbitPose()})
  for(let [j,a] of Object.entries(parent.cameraData()))if(+j~LT~5)add(['Backyard','Cabin 1','East Sideyard','Frontyard','Goat Pen Left'][j],a[0]*W/2040,a[1]*H/1842,()=>parent.openStill(+j),true)
 }
 function updateSpots(){
