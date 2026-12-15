@@ -22,6 +22,14 @@ const HOME_CSS=`#intro,#sceneHint{display:none!important}
 #bar3{bottom:96px!important}
 #jump3{top:auto!important;bottom:158px!important}
 #northBadge{top:auto!important;bottom:100px!important}
+#bar3,#jump3,#walkPad{background:rgba(28,20,10,.5)!important;border:1px solid rgba(255,214,120,.22)!important;border-radius:22px!important;backdrop-filter:saturate(180%) blur(22px)!important;-webkit-backdrop-filter:saturate(180%) blur(22px)!important;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#sceneWrap button,#sceneWrap select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif!important;border-radius:14px!important;background:rgba(255,240,200,.08)!important;border-color:rgba(255,214,120,.18)!important}
+#sceneWrap button:hover{background:rgba(255,214,120,.2)!important;color:#fff}
+#sceneWrap button.on{background:linear-gradient(180deg,#ffd84a,#f5b800)!important;color:#1a1008!important;border-color:rgba(200,150,0,.5)!important}
+#sceneWrap .spot{background:rgba(26,16,8,.78)!important;border:1px solid rgba(255,200,0,.35)!important;backdrop-filter:blur(10px);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif}
+#sceneWrap .spot::before{color:#FFC800}
+#sceneWrap .spot:hover{background:rgba(26,16,8,.9)!important;color:#FFC800}
+#sceneWrap .cam{background:#FFC800!important;color:#1a1008!important}#sceneWrap .cam::before{color:#1a1008}
 @media(max-width:700px){#jump3{display:none!important}#bar3{bottom:150px!important}#northBadge{display:none!important}}`
 function toParent(msg){if(parent!==window)parent.postMessage(msg,location.origin)}
 function wirePlanner(){
