@@ -9,3 +9,12 @@ Run `python3 build.py` after edits. Open index.html directly in Chrome and check
 - assets contains the aerial, camera stills, reference photos and drone views. The builder embeds them as base64 and escapes the planner for the embedded document.
 
 The build requires only Python 3. No server or GitHub Pages deployment is needed. Browser-local changes are separate from the tracked initial state.
+
+## Dashboard copy
+
+`python3 build.py` also writes `dist/farm3d.html` and `dist/planner.html`. These are the Map tab of the shared Vixapine Farms dashboard on claude.ai, which loads `farm3d.html` in a frame.
+
+- src/embed.html is the shell for that copy. It has no Farm care view and no Save copy, because the dashboard keeps the shared care records.
+- src/embed.js loads planner.html by address instead of srcdoc. src/embed-after.js sends "Report a problem" from a camera still to the dashboard's problem form.
+- Dashboard pages can't fetch data: URLs, so the planner decodes the embedded aerial itself.
+- Upload both dist files to the dashboard after a change. Camera pins and labels moved there save in that browser only.
