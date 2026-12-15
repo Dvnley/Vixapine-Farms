@@ -20,8 +20,7 @@ let loaded=false,home=false
 // so the planner's own panels move out of their way.
 const HOME_CSS=`#intro,#sceneHint{display:none!important}
 #bar3{bottom:96px!important}
-#jump3{top:auto!important;bottom:158px!important}
-#northBadge{top:auto!important;bottom:100px!important}
+#bar3:has(#home3.on),#jump3,#northBadge{display:none!important}
 #bar3,#jump3,#walkPad{background:rgba(28,20,10,.5)!important;border:1px solid rgba(255,214,120,.22)!important;border-radius:22px!important;backdrop-filter:saturate(180%) blur(22px)!important;-webkit-backdrop-filter:saturate(180%) blur(22px)!important;box-shadow:0 14px 40px rgba(0,0,0,.35)}
 #sceneWrap button,#sceneWrap select{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif!important;border-radius:14px!important;background:rgba(255,240,200,.08)!important;border-color:rgba(255,214,120,.18)!important}
 #sceneWrap button:hover{background:rgba(255,214,120,.2)!important;color:#fff}
@@ -48,6 +47,7 @@ addEventListener('message',e=>{
  else if(c==='stills')document.querySelector('#views').click()
  else if(c==='cammap')document.querySelector('#map3').click()
  else if(c==='drone')document.querySelector('#droneBtn').click()
+ else{const id={overview:'home3',walk:'walk3',inside:'inside3',plan:'plan3'}[c],b=id&&plan.contentDocument&&plan.contentDocument.getElementById(id);if(b)b.click()}
 })
 </script><style>
 #gallery{width:min(1080px,96vw);max-width:96vw;background:#112e29;color:white;border:1px solid #45695d;border-radius:16px;padding:16px}#gallery::backdrop{background:#061613cb}#gallery nav{display:flex;gap:5px;flex-wrap:wrap;margin:12px 0}#gallery .chosen{background:#dcedab;color:#153425}#photo{position:relative}#photo img{display:block;width:100%}#mark{position:absolute;width:12%;height:15%;transform:translate(-50%,-50%);border:2px dashed #fff7a0;border-radius:50%;box-shadow:0 0 0 1px #3338}#gallery p{font-size:16px;line-height:1.45}#gallery strong{display:block;color:#deefaf;margin:10px 0}#gallery button{margin:2px}
