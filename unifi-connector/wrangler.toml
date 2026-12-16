@@ -1,0 +1,11 @@
+name = "vixapine-unifi"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Secrets are set with `npx wrangler secret put UNIFI_API_KEY` and `npx wrangler secret put ACCESS_TOKEN`.
+# Never write them in this file.
+
+# Uncomment only if your UniFi account has more than one console:
+# [vars]
+# CONSOLE_ID = "paste the console's host id here"
